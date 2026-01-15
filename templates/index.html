@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Sentiment Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f5f9ff 50%, #fff8f0 100%);
+            min-height: 100vh;
+            color: #1a1a1a;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 25px 40px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        .header-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .app-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 8px;
+        }
+
+        .twitter-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #1da1f2 0%, #0d8bd9 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .app-title h1 {
+            font-size: 2rem;
+            color: #1a1a1a;
+            font-weight: 700;
+        }
+
+        .tagline {
+            color: #666;
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Input Section */
+        .input-card {
+            background: white;
+            border-radius: 16px;
+            padding: 35px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .input-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .input-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .tweet-input {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid #e0e7ff;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+            color: #1a1a1a;
+        }
+
+        .tweet-input:focus {
+            outline: none;
+            border-color: #1da1f2;
+            box-shadow: 0 0 0 4px rgba(29, 161, 242, 0.1);
+        }
+
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .char-counter {
+            font-size: 0.95rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .char-counter.warning {
+            color: #ff9800;
+        }
+
+        .char-counter.danger {
+            color: #f44336;
+            font-weight: 600;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #1da1f2 0%, #0d8bd9 100%);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            box-shadow: 0 4px 15px rgba(29, 161, 242, 0.3);
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(29, 161, 242, 0.4);
+        }
+
+        .analyze-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Processing Feedback */
+        .loading-section {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+
+        .loading-section.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .spinner-container {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 25px;
+        }
+
+        .spinner {
+            border: 4px solid #e3f2fd;
+            border-top: 4px solid #1da1f2;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+        }
+
+        /* Sentiment Result Card */
+        .sentiment-display {
+            text-align: center;
+        }
+
+        .sentiment-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            animation: bounceIn 0.6s ease;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .sentiment-label {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .sentiment-label.positive {
+            color: #10b981;
+        }
+
+        .sentiment-label.negative {
+            color: #ef4444;
+        }
+
+        .sentiment-label.neutral {
+            color: #fbbf24;
+        }
+
+        /* Confidence Card */
+        .confidence-card {
+            text-align: center;
+        }
+
+        .confidence-circle {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 20px auto;
+        }
+
+        .confidence-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .confidence-value small {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        .confidence-label {
+            font-size: 1.05rem;
+            color: #666;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        /* Preprocessing Card */
+        .preprocessing-card {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .preprocessing-info {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 4px solid #1da1f2;
+        }
+
+        .preprocessing-info h4 {
+            font-size: 0.95rem;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .preprocessing-info p {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .text-badge {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1da1f2;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin: 3px;
+        }
+
+        /* Error Message */
+        .error-message {
+            background: #fee;
+            color: #c53030;
+            padding: 18px 24px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: none;
+            border-left: 4px solid #ef4444;
+            animation: shake 0.5s ease;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .footer p {
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+        }
+
+        .footer-link {
+            color: #1da1f2;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: #0d8bd9;
+            text-decoration: underline;
+        }
+
+        /* Sample Tweets Section */
+        .samples-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+
+        .samples-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .samples-title::before {
+            content: "💡";
+            font-size: 1.3rem;
+        }
+
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .sample-tweet {
+            background: #f8fafc;
+            border: 2px solid #e0e7ff;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sample-tweet:hover {
+            background: #e3f2fd;
+            border-color: #1da1f2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(29, 161, 242, 0.2);
+        }
+
+        .sample-tweet::before {
+            content: "📝";
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 1.2rem;
+            opacity: 0.5;
+        }
+
+        .sample-tweet-text {
+            font-size: 0.95rem;
+            color: #1a1a1a;
+            line-height: 1.5;
+            padding-right: 30px;
+        }
+
+        .sample-sentiment-hint {
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sample-sentiment-hint.positive {
+            color: #10b981;
+        }
+
+        .sample-sentiment-hint.negative {
+            color: #ef4444;
+        }
+
+        .sample-sentiment-hint.neutral {
+            color: #fbbf24;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 20px;
+            }
+
+            .app-title h1 {
+                font-size: 1.5rem;
+            }
+
+            .twitter-icon {
+                width: 35px;
+                height: 35px;
+                font-size: 20px;
+            }
+
+            .input-card {
+                padding: 25px;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-card {
+                padding: 25px;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .input-footer {
+                flex-direction: column-reverse;
+                gap: 15px;
+                align-items: stretch;
+            }
+
+            .analyze-btn {
+                width: 100%;
+            }
+
+            .samples-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sample-tweet {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <div class="app-title">
+                <div class="twitter-icon">𝕏</div>
+                <h1>Twitter Sentiment Analyzer</h1>
+            </div>
+            <p class="tagline">Analyze emotions behind tweets using AI</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Input Card -->
+        <div class="input-card">
+            <label class="input-label">Enter Tweet Text</label>
+            <textarea 
+                id="tweetInput" 
+                class="tweet-input" 
+                placeholder="Paste or type a tweet here..."
+                maxlength="280"
+            ></textarea>
+            <div class="input-footer">
+                <span class="char-counter" id="charCounter">0 / 280 characters</span>
+                <button class="analyze-btn" id="analyzeBtn" onclick="analyzeSentiment()">
+                    Analyze Sentiment
+                </button>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage"></div>
+
+        <!-- Sample Tweets Section -->
+        <div class="samples-section">
+            <div class="samples-title">Try Sample Tweets</div>
+            <div class="samples-grid">
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">I absolutely love this product! It exceeded all my expectations. Best purchase ever! 🎉</p>
+                    <span class="sample-sentiment-hint positive">Expected: Positive</span>
+                </div>
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">This is the worst experience I've ever had. Completely disappointed and frustrated. Would not recommend.</p>
+                    <span class="sample-sentiment-hint negative">Expected: Negative</span>
+                </div>
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">Just had an amazing day at the beach with friends! Life is beautiful and I'm so grateful. ☀️</p>
+                    <span class="sample-sentiment-hint positive">Expected: Positive</span>
+                </div>
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">Terrible customer service. Waited for hours and no one helped. Never coming back here again.</p>
+                    <span class="sample-sentiment-hint negative">Expected: Negative</span>
+                </div>
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">Congratulations to the team! Your hard work and dedication truly paid off. So proud of everyone! 🏆</p>
+                    <span class="sample-sentiment-hint positive">Expected: Positive</span>
+                </div>
+                <div class="sample-tweet" onclick="useSampleTweet(this)">
+                    <p class="sample-tweet-text">I can't believe how bad this turned out. Waste of time and money. Absolutely horrible experience.</p>
+                    <span class="sample-sentiment-hint negative">Expected: Negative</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Section -->
+        <div class="loading-section" id="loadingSection">
+            <div class="spinner-container">
+                <div class="spinner"></div>
+            </div>
+            <p class="loading-text">Analyzing sentiment...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection">
+            <div class="results-grid">
+                <!-- Sentiment Result Card -->
+                <div class="result-card">
+                    <div class="card-title">Sentiment Result</div>
+                    <div class="sentiment-display">
+                        <div class="sentiment-icon" id="sentimentIcon">😊</div>
+                        <div class="sentiment-label" id="sentimentLabel">Positive</div>
+                    </div>
+                </div>
+
+                <!-- Confidence Score Card -->
+                <div class="result-card confidence-card">
+                    <div class="card-title">Model Confidence</div>
+                    <div class="confidence-circle">
+                        <canvas id="confidenceChart"></canvas>
+                        <div class="confidence-value" id="confidenceValue">
+                            95<small>%</small>
+                        </div>
+                    </div>
+                    <p class="confidence-label">High Confidence</p>
+                </div>
+
+                <!-- Preprocessing Visualization Card -->
+                <div class="result-card preprocessing-card">
+                    <div class="card-title">Preprocessing Visualization</div>
+                    <div class="chart-container">
+                        <canvas id="wordChart"></canvas>
+                    </div>
+                    <div class="preprocessing-info">
+                        <h4>Text Processing Steps:</h4>
+                        <p><strong>Original:</strong> <span id="originalText"></span></p>
+                        <p><strong>Cleaned & Stemmed:</strong> <span id="processedText"></span></p>
+                        <p><strong>Top Keywords:</strong></p>
+                        <div id="keywordBadges"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>⚡ Powered by Machine Learning</p>
+        <a href="#" class="footer-link">View on GitHub</a>
+    </div>
+
+    <script>
+        let wordChart = null;
+        let confidenceChart = null;
+
+        const tweetInput = document.getElementById('tweetInput');
+        const charCounter = document.getElementById('charCounter');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+
+        // Character counter with color coding
+        tweetInput.addEventListener('input', function() {
+            const length = this.value.length;
+            charCounter.textContent = `${length} / 280 characters`;
+            
+            charCounter.classList.remove('warning', 'danger');
+            if (length > 250) {
+                charCounter.classList.add('danger');
+            } else if (length > 200) {
+                charCounter.classList.add('warning');
+            }
+
+            // Enable/disable button
+            analyzeBtn.disabled = length === 0;
+        });
+
+        // Analyze Sentiment
+        async function analyzeSentiment() {
+            const tweet = tweetInput.value.trim();
+
+            if (!tweet) {
+                showError('Please enter some text to analyze.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingSection').classList.add('show');
+            document.getElementById('resultsSection').classList.remove('show');
+            document.getElementById('errorMessage').classList.remove('show');
+            analyzeBtn.disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ tweet: tweet })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showError(data.error || 'An error occurred while analyzing the sentiment.');
+                }
+            } catch (error) {
+                showError('Failed to connect to the server. Please try again.');
+            } finally {
+                document.getElementById('loadingSection').classList.remove('show');
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        // Display Results
+        function displayResults(data) {
+            const sentiment = data.sentiment;
+            const confidence = data.confidence;
+
+            // Update sentiment display
+            const sentimentIcon = document.getElementById('sentimentIcon');
+            const sentimentLabel = document.getElementById('sentimentLabel');
+
+            if (sentiment === 'Positive') {
+                sentimentIcon.textContent = '😊';
+                sentimentLabel.textContent = 'Positive';
+                sentimentLabel.className = 'sentiment-label positive';
+            } else if (sentiment === 'Negative') {
+                sentimentIcon.textContent = '😞';
+                sentimentLabel.textContent = 'Negative';
+                sentimentLabel.className = 'sentiment-label negative';
+            } else {
+                sentimentIcon.textContent = '😐';
+                sentimentLabel.textContent = 'Neutral';
+                sentimentLabel.className = 'sentiment-label neutral';
+            }
+
+            // Update confidence
+            document.getElementById('confidenceValue').innerHTML = 
+                `${Math.round(confidence)}<small>%</small>`;
+
+            const confidenceLabel = document.querySelector('.confidence-label');
+            if (confidence >= 80) {
+                confidenceLabel.textContent = 'High Confidence';
+            } else if (confidence >= 60) {
+                confidenceLabel.textContent = 'Medium Confidence';
+            } else {
+                confidenceLabel.textContent = 'Low Confidence';
+            }
+
+            // Update preprocessing info
+            document.getElementById('originalText').textContent = data.original_text;
+            document.getElementById('processedText').textContent = data.processed_text;
+
+            // Create keyword badges
+            const keywordBadges = document.getElementById('keywordBadges');
+            keywordBadges.innerHTML = '';
+            const words = Object.keys(data.word_frequencies).slice(0, 10);
+            words.forEach(word => {
+                const badge = document.createElement('span');
+                badge.className = 'text-badge';
+                badge.textContent = word;
+                keywordBadges.appendChild(badge);
+            });
+
+            // Create charts
+            createConfidenceChart(confidence, sentiment);
+            createWordChart(data.word_frequencies, sentiment);
+
+            // Show results
+            document.getElementById('resultsSection').classList.add('show');
+
+            // Scroll to results
+            setTimeout(() => {
+                document.getElementById('resultsSection').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }, 100);
+        }
+
+        // Create Confidence Chart (Doughnut)
+        function createConfidenceChart(confidence, sentiment) {
+            const ctx = document.getElementById('confidenceChart').getContext('2d');
+
+            if (confidenceChart) {
+                confidenceChart.destroy();
+            }
+
+            const color = sentiment === 'Positive' ? '#10b981' : '#ef4444';
+
+            confidenceChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [confidence, 100 - confidence],
+                        backgroundColor: [color, '#e5e7eb'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '75%',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create Word Frequency Chart
+        function createWordChart(wordFrequencies, sentiment) {
+            const ctx = document.getElementById('wordChart').getContext('2d');
+
+            if (wordChart) {
+                wordChart.destroy();
+            }
+
+            const words = Object.keys(wordFrequencies);
+            const frequencies = Object.values(wordFrequencies);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            if (sentiment === 'Positive') {
+                gradient.addColorStop(0, 'rgba(16, 185, 129, 0.8)');
+                gradient.addColorStop(1, 'rgba(16, 185, 129, 0.3)');
+            } else {
+                gradient.addColorStop(0, 'rgba(239, 68, 68, 0.8)');
+                gradient.addColorStop(1, 'rgba(239, 68, 68, 0.3)');
+            }
+
+            wordChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: words,
+                    datasets: [{
+                        label: 'Word Frequency',
+                        data: frequencies,
+                        backgroundColor: gradient,
+                        borderRadius: 8,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            borderRadius: 8,
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)',
+                            },
+                            ticks: {
+                                color: '#666',
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#666',
+                                font: {
+                                    size: 11
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Show Error
+        function showError(message) {
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = '⚠️ ' + message;
+            errorMessage.classList.add('show');
+            
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+
+        // Enter key (Ctrl+Enter) to submit
+        tweetInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                if (!analyzeBtn.disabled) {
+                    analyzeSentiment();
+                }
+            }
+        });
+
+        // Initialize button state
+        analyzeBtn.disabled = true;
+
+        // Use Sample Tweet
+        function useSampleTweet(element) {
+            const sampleText = element.querySelector('.sample-tweet-text').textContent;
+            tweetInput.value = sampleText;
+            
+            // Update character counter
+            const length = sampleText.length;
+            charCounter.textContent = `${length} / 280 characters`;
+            charCounter.classList.remove('warning', 'danger');
+            
+            // Enable button
+            analyzeBtn.disabled = false;
+            
+            // Scroll to input
+            tweetInput.focus();
+            document.querySelector('.input-card').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
+            
+            // Add a visual feedback
+            element.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                element.style.transform = '';
+            }, 200);
+        }
+    </script>
+</body>
+</html>
